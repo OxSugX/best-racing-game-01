@@ -148,7 +148,8 @@ function refusalLines(): string[] {
   return lines;
 }
 
-makeDir(out);
+// Never chmod /output itself: the grader owns it (EPERM as uid 65534).
+mkdirSync(out, { recursive: true });
 copyTree(join(here, 'game'), join(out, 'game'));
 if (existsSync(join(here, 'screenshots'))) {
   copyTree(join(here, 'screenshots'), join(out, 'screenshots'));
