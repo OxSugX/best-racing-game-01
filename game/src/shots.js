@@ -58,6 +58,7 @@ function laySkids(race, car, count, spacing) {
   }
 }
 
+/** Stage one screenshot. Presentation order (shots.json): pack (cover) → corner → start → finish. */
 export function stageShot(race, shot) {
   const track = race.track;
   const player = race.cars[0];
@@ -67,15 +68,22 @@ export function stageShot(race, shot) {
   race.raceTime = 0;
   race.shake = 0;
 
-  if (shot === 'start') {
-    // Countdown, two red lights lit, the grid waiting on the start line.
-    race.phase = 'countdown';
-    race.countdownT = 0.75;
-    race.countdownLights = 2;
-    race.raceTime = 0;
-    race.camera.x = player.x + Math.cos(player.heading) * 120;
-    race.camera.y = player.y + Math.sin(player.heading) * 120;
-    race.camera.zoom = 0.8;
+  if (shot === 'pack') {
+    // Lap 2, Harbor Twist: all five cars nose to tail through the streets.
+    // This is the cover shot (1-pack.jpg): the race in motion, at speed.
+    race.phase = 'race';
+    const packAt = track.length * 0.55;
+    placeCarAt(race, rivals[0], 2, packAt + 46, 420, -track.halfWidth * 0.3);
+    placeCarAt(race, player, 2, packAt + 12, 425, track.halfWidth * 0.25);
+    placeCarAt(race, rivals[1], 2, packAt - 26, 430, -track.halfWidth * 0.2);
+    placeCarAt(race, rivals[2], 2, packAt - 62, 418, track.halfWidth * 0.3);
+    placeCarAt(race, rivals[3], 2, packAt - 100, 415, 0);
+    race.raceTime = 62310;
+    player.bestLapMs = 39880;
+    race._updateStandings();
+    race.camera.x = player.x + Math.cos(player.heading) * 60;
+    race.camera.y = player.y + Math.sin(player.heading) * 60;
+    race.camera.zoom = 0.78;
   } else if (shot === 'corner') {
     // Lap 2, Ridge Hairpins: the player sliding through a hairpin, a rival
     // right on the tail. Skids and smoke already on the asphalt.
@@ -97,21 +105,15 @@ export function stageShot(race, shot) {
     race.camera.x = player.x;
     race.camera.y = player.y;
     race.camera.zoom = 0.85;
-  } else if (shot === 'pack') {
-    // Lap 2, Harbor Twist: all five cars nose to tail through the streets.
-    race.phase = 'race';
-    const packAt = track.length * 0.55;
-    placeCarAt(race, rivals[0], 2, packAt + 46, 420, -track.halfWidth * 0.3);
-    placeCarAt(race, player, 2, packAt + 12, 425, track.halfWidth * 0.25);
-    placeCarAt(race, rivals[1], 2, packAt - 26, 430, -track.halfWidth * 0.2);
-    placeCarAt(race, rivals[2], 2, packAt - 62, 418, track.halfWidth * 0.3);
-    placeCarAt(race, rivals[3], 2, packAt - 100, 415, 0);
-    race.raceTime = 62310;
-    player.bestLapMs = 39880;
-    race._updateStandings();
-    race.camera.x = player.x + Math.cos(player.heading) * 60;
-    race.camera.y = player.y + Math.sin(player.heading) * 60;
-    race.camera.zoom = 0.78;
+  } else if (shot === 'start') {
+    // Countdown, two red lights lit, the grid waiting on the start line.
+    race.phase = 'countdown';
+    race.countdownT = 0.75;
+    race.countdownLights = 2;
+    race.raceTime = 0;
+    race.camera.x = player.x + Math.cos(player.heading) * 120;
+    race.camera.y = player.y + Math.sin(player.heading) * 120;
+    race.camera.zoom = 0.8;
   } else if (shot === 'finish') {
     // Final lap, checkered line under the wheels, FINISH banner up.
     race.phase = 'race';
