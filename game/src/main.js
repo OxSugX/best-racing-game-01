@@ -400,6 +400,15 @@ export class Race {
         ? '🏆 You win the Grand Prix!'
         : `P${player.finishPosition} — ${this.trackDef.name}`;
     }
+    // The player's own best lap, labelled clearly under the title: the
+    // standings table lists every driver's best lap, but the player's own
+    // headline number deserves its own line on the results screen.
+    const sub = document.getElementById('results-sub');
+    if (sub) {
+      sub.textContent = player.bestLapMs
+        ? `Your best lap: ${formatTime(player.bestLapMs)} · ${this.trackDef.name} · ${LAP_COUNT} laps`
+        : 'No full lap completed — finish a lap to set your best time.';
+    }
     this._show('results');
   }
 
