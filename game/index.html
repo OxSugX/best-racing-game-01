@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Velocity Rush — Make the best racing game</title>
+<style>
+  :root {
+    --panel: rgba(12, 14, 20, 0.88);
+    --panel-solid: #14171f;
+    --line: rgba(255, 255, 255, 0.14);
+    --text: #f2f3f5;
+    --muted: #a8adb8;
+    --accent: #f2c14e;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: #0b0d12; color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    overflow: hidden;
+  }
+  #stage { position: relative; width: 100vw; height: 100vh; }
+  #game {
+    position: absolute; inset: 0; margin: auto;
+    width: 1280px; height: 720px;
+    max-width: 100vw; max-height: 100vh;
+    background: #5d7a3a; display: block;
+  }
+  .hidden { display: none !important; }
+
+  /* ---- HUD ---- */
+  #hud {
+    position: absolute; inset: 0; pointer-events: none;
+    font-variant-numeric: tabular-nums;
+  }
+  #topbar {
+    position: absolute; top: 0; left: 0; right: 0;
+    display: flex; align-items: center; gap: 18px;
+    padding: 10px 16px;
+    background: linear-gradient(rgba(8, 10, 14, 0.82), rgba(8, 10, 14, 0));
+    font-weight: 700; letter-spacing: 0.04em;
+  }
+  #topbar .track { color: var(--accent); font-size: 15px; }
+  #topbar .stat { font-size: 15px; }
+  #topbar .stat small { color: var(--muted); font-weight: 600; margin-right: 4px; }
+  #topbar .spacer { flex: 1; }
+  #hud-wrongway {
+    position: absolute; top: 64px; left: 50%; transform: translateX(-50%);
+    background: #c0392b; color: #fff; font-weight: 800; font-size: 15px;
+    padding: 6px 14px; border-radius: 6px; letter-spacing: 0.05em;
+  }
+  #minimap {
+    position: absolute; top: 56px; right: 14px;
+    width: 200px; height: 132px;
+    border: 1px solid var(--line); border-radius: 10px;
+  }
+  #speedo {
+    position: absolute; right: 18px; bottom: 14px; text-align: right;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  }
+  #speedo .num { font-size: 52px; font-weight: 800; line-height: 0.9; }
+  #speedo .unit { font-size: 14px; color: var(--muted); font-weight: 700; }
+  #banner {
+    position: absolute; top: 22%; left: 50%; transform: translateX(-50%);
+    font-size: 54px; font-weight: 900; letter-spacing: 0.08em;
+    color: #fff; text-shadow: 0 4px 0 rgba(0,0,0,0.35), 0 0 32px rgba(242,193,78,0.65);
+  }
+  #countdown {
+    position: absolute; top: 34%; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 18px;
+  }
+  #countdown .light {
+    width: 54px; height: 54px; border-radius: 50%;
+    background: #3a0d0d; border: 4px solid #1c1e24;
+    box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.6);
+  }
+  #countdown .light.on {
+    background: #ff2d2d;
+    box-shadow: 0 0 26px rgba(255, 45, 45, 0.9), inset 0 0 10px rgba(255, 255, 255, 0.4);
+  }
+  #hint {
+    position: absolute; left: 16px; bottom: 14px;
+    font-size: 12.5px; color: var(--muted);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+  }
+  #mute-button {
+    position: absolute; right: 14px; top: 200px; pointer-events: auto;
+    background: var(--panel); color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 10px; font-size: 12.5px; cursor: pointer;
+  }
+
+  /* ---- Overlays ---- */
+  .overlay {
+    position: absolute; inset: 0; display: flex;
+    align-items: center; justify-content: center;
+    background: rgba(6, 8, 12, 0.72); backdrop-filter: blur(2px);
+  }
+  .panel {
+    width: 760px; max-width: 94vw; max-height: 92vh; overflow: auto;
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 16px; padding: 26px 30px;
+    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+  }
+  .panel h1 {
+    margin: 0 0 4px; font-size: 44px; letter-spacing: 0.02em;
+  }
+  .panel h1 .rush { color: var(--accent); }
+  .panel .tagline { color: var(--muted); margin: 0 0 18px; font-size: 15px; }
+  .panel h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); margin: 18px 0 8px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .card {
+    text-align: left; background: #1b1f29; color: var(--text);
+    border: 2px solid transparent; border-radius: 12px; padding: 12px;
+    cursor: pointer; font-family: inherit;
+  }
+  .card:hover { border-color: rgba(242, 193, 78, 0.55); }
+  .card.selected { border-color: var(--accent); background: #262a35; }
+  .card b { display: block; font-size: 15px; margin-bottom: 4px; }
+  .card span { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.45; min-height: 36px; }
+  .card em { display: block; font-style: normal; font-size: 12px; color: var(--accent); margin-top: 6px; }
+  .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
+  .big-button {
+    display: block; width: 100%; margin-top: 22px; padding: 15px;
+    font-size: 19px; font-weight: 800; letter-spacing: 0.05em;
+    color: #191204; background: var(--accent); border: 0; border-radius: 12px;
+    cursor: pointer; font-family: inherit;
+  }
+  .big-button:hover { filter: brightness(1.08); }
+  .row-buttons { display: flex; gap: 10px; margin-top: 16px; }
+  .row-buttons button {
+    flex: 1; padding: 12px; font-size: 15px; font-weight: 700;
+    background: #232833; color: var(--text); border: 1px solid var(--line);
+    border-radius: 10px; cursor: pointer; font-family: inherit;
+  }
+  .row-buttons button:hover { border-color: var(--accent); }
+  .controls { margin-top: 16px; font-size: 13px; color: var(--muted); line-height: 1.7; }
+  .controls b { color: var(--text); }
+  table.results { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 15px; }
+  table.results td, table.results th { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+  table.results tr.you td { color: var(--accent); font-weight: 800; }
+  #results-title { font-size: 30px; margin: 0 0 6px; }
+  .fineprint { margin-top: 14px; font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="1280" height="720"></canvas>
+
+  <div id="hud" class="hidden">
+    <div id="topbar">
+      <span class="track" id="hud-track">SUNSET OVAL</span>
+      <span class="stat"><small>LAP</small><span id="hud-lap">LAP 1/3</span></span>
+      <span class="stat"><small>POS</small><span id="hud-pos">P5/5</span></span>
+      <span class="stat"><small>TIME</small><span id="hud-time">00:00.000</span></span>
+      <span class="stat"><small>BEST</small><span id="hud-best">--:--.---</span></span>
+      <span class="spacer"></span>
+      <span class="stat">VELOCITY RUSH</span>
+    </div>
+    <div id="hud-wrongway" class="hidden"></div>
+    <canvas id="minimap" width="200" height="132"></canvas>
+    <button id="mute-button" type="button">🔊 Sound on</button>
+    <div id="speedo"><div class="num" id="hud-speed">0</div><div class="unit">km/h</div></div>
+    <div id="banner" class="hidden"></div>
+    <div id="countdown" class="hidden">
+      <div class="light"></div><div class="light"></div><div class="light"></div>
+    </div>
+    <div id="hint">↑/W accelerate · ↓/S brake · ←→/AD steer · SPACE handbrake · P pause · R restart · M mute</div>
+  </div>
+
+  <div id="menu-overlay" class="overlay">
+    <div class="panel">
+      <h1>VELOCITY <span class="rush">RUSH</span></h1>
+      <p class="tagline">Three laps. Four rivals. One finish line that matters.</p>
+      <h2>Choose your track</h2>
+      <div class="cards" id="track-list"></div>
+      <h2>Choose your car</h2>
+      <div class="cards" id="car-list"></div>
+      <button class="big-button" id="start-button" type="button">🏁 START RACE</button>
+      <p class="controls">
+        <b>Drive:</b> Arrow keys or WASD to steer, accelerate and brake · <b>SPACE</b> handbrake for drifts ·
+        <b>P</b> pause · <b>R</b> restart · <b>M</b> mute · Menus work with the mouse.<br>
+        Brake early for the corners, drift the hairpins, and mind the rubber-band rivals — they never let you cruise.
+      </p>
+    </div>
+  </div>
+
+  <div id="pause-overlay" class="overlay hidden">
+    <div class="panel" style="width:420px;text-align:center;">
+      <h1 style="font-size:32px;">PAUSED</h1>
+      <p class="tagline">Take a breath. The rivals are waiting.</p>
+      <div class="row-buttons">
+        <button id="resume-button" type="button">Resume</button>
+        <button id="restart-button" type="button">Restart</button>
+        <button id="quit-button" type="button">Main menu</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="results-overlay" class="overlay hidden">
+    <div class="panel" style="width:560px;">
+      <h1 id="results-title">🏆 You win the Grand Prix!</h1>
+      <p class="tagline" id="results-sub">Final standings — three laps, five cars, one winner.</p>
+      <table class="results">
+        <thead><tr><th>Pos</th><th>Driver</th><th>Best lap</th><th>Time / gap</th></tr></thead>
+        <tbody id="results-table"></tbody>
+      </table>
+      <div class="row-buttons">
+        <button id="again-button" type="button">Race again</button>
+        <button id="change-button" type="button">Change track / car</button>
+      </div>
+      <p class="fineprint">Velocity Rush — an original game built for the make.fun best racing game bounty. No part of it copies another game.</p>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { Race } from './src/main.js';
+
+  const hud = {
+    lap: document.getElementById('hud-lap'),
+    pos: document.getElementById('hud-pos'),
+    time: document.getElementById('hud-time'),
+    best: document.getElementById('hud-best'),
+    track: document.getElementById('hud-track'),
+    speed: document.getElementById('hud-speed'),
+    wrongWay: document.getElementById('hud-wrongway'),
+    minimap: document.getElementById('minimap'),
+  };
+  const canvas = document.getElementById('game');
+  const race = new Race(canvas, hud, { seed: 20261203 });
+  race.start();
+</script>
+</body>
+</html>
